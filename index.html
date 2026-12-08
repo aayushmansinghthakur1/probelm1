@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Narmada - Ghat Water Quality Viewer</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;margin:0;background:#f4f8fb;color:#1a1a1a;line-height:1.4}
+header{background:#0369a1;color:#fff;padding:16px 20px}header h1{margin:0;font-size:1.4rem}header p{margin:4px 0 0;font-size:.9rem;opacity:.9}
+main{max-width:880px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.note{font-size:.85rem;background:#fff8e1;border-left:4px solid #f0b400;padding:8px 12px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{border-bottom:1px solid #eee;padding:6px;text-align:left}
+.bar{height:14px;border-radius:4px;background:#0369a1}
+.bar.bad{background:#b91c1c}.bar.mid{background:#b45309}.bar.good{background:#15803d}
+.track{background:#e2e8f0;border-radius:4px;width:100%}
+label{font-size:.9rem;margin-right:8px}
+select{padding:5px;font-size:.9rem;border:1px solid #cbd5e1;border-radius:4px}
+</style>
+</head>
+<body>
+<header>
+<h1>Ghat Water Quality Viewer</h1>
+<p>Project Narmada - a river health dashboard with sample readings for five ghat sites</p>
+</header>
+<main>
+<div class="card note"><strong>Sample readings, not official measurements.</strong> All numbers below are made up for this demo. A real dashboard needs data from the official monitoring agency and a proper source link.</div>
+
+<div class="card">
+<label for="sort">Sort by</label>
+<select id="sort" onchange="render()">
+<option value="score">Health score (worst first)</option>
+<option value="name">Ghat name</option>
+</select>
+<h3>Site readings (sample)</h3>
+<table>
+<thead><tr><th>Ghat (sample)</th><th>Dissolved oxygen (mg/L)</th><th>BOD (mg/L)</th><th>Coliform (per 100 mL)</th><th>Health score</th><th>Status</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h3>Health score bars</h3>
+<div id="bars"></div>
+<p><strong>Hotspot (lowest score):</strong> <span id="hot"></span></p>
+</div>
+
+<div class="card">
+<h3>How the sample score works</h3>
+<p>Each site starts at 100. Points are taken off when oxygen is low, when BOD is high, and when coliform counts are high. The cut-offs are sample values chosen for this demo.</p>
+<ul>
+<li>Dissolved oxygen below 6 mg/L: minus 30 points (sample).</li>
+<li>BOD above 3 mg/L: minus 30 points (sample).</li>
+<li>Coliform above 500 per 100 mL: minus 40 points (sample).</li>
+</ul>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const SITES = [
+  { name: 'Ghat 1 (sample)', doxy: 7.4, bod: 2.1, col: 180 },
+  { name: 'Ghat 2 (sample)', doxy: 5.2, bod: 3.8, col: 620 },
+  { name: 'Ghat 3 (sample)', doxy: 6.1, bod: 2.9, col: 340 },
+  { name: 'Bridge outflow (sample)', doxy: 3.9, bod: 6.2, col: 1400 },
+  { name: 'Upstream pool (sample)', doxy: 7.9, bod: 1.6, col: 90 }
+];
+function score(s) {
+  let p = 100;
+  if (s.doxy < 6) p -= 30;
+  if (s.bod > 3) p -= 30;
+  if (s.col > 500) p -= 40;
+  return Math.max(0, p);
+}
+function status(p) { return p >= 80 ? 'Good (sample)' : p >= 50 ? 'Watch (sample)' : 'Poor (sample)'; }
+function cls(p) { return p >= 80 ? 'good' : p >= 50 ? 'mid' : 'bad'; }
+function render() {
+  const list = SITES.map(s => ({ ...s, sc: score(s) }));
+  if ($('sort').value === 'score') list.sort((a, b) => a.sc - b.sc); else list.sort((a, b) => a.name.localeCompare(b.name));
+  $('rows').innerHTML = list.map(s => '<tr><td>' + s.name + '</td><td>' + s.doxy + '</td><td>' + s.bod + '</td><td>' + s.col +
+    '</td><td>' + s.sc + '</td><td>' + status(s.sc) + '</td></tr>').join('');
+  $('bars').innerHTML = list.map(s => '<div style="margin:8px 0"><div style="font-size:.9rem">' + s.name + ' - ' + s.sc +
+    '</div><div class="track"><div class="bar ' + cls(s.sc) + '" style="width:' + s.sc + '%"></div></div></div>').join('');
+  const worst = SITES.map(s => ({ n: s.name, sc: score(s) })).sort((a, b) => a.sc - b.sc)[0];
+  $('hot').textContent = worst.n + ' with a sample score of ' + worst.sc + '.';
+}
+render();
+</script>
+</body>
+</html>
